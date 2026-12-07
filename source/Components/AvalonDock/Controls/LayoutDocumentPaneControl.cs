@@ -118,11 +118,19 @@ namespace AvalonDock.Controls
 				{
 					if (item is LayoutContent layoutContent && layoutContent.TabItem != null)
 					{
+						// DockingManager builds new pane controls on every Loaded, while an older control stays bound to
+						// the same Model.Children and gets this call first. The tab item then still lives in the newer
+						// control's tab strip: leave it to that control, it cleans the tab item up once its own
+						// containers are gone.
+						var owner = layoutContent.TabItem.FindVisualAncestor<LayoutDocumentPaneControl>();
+						if (owner != null && owner != this) continue;
+
 						layoutContent.TabItem.Model = null;
 						layoutContent.TabItem.ContextMenu = null;
 						layoutContent.TabItem.Content = null;
+						// The items host of the tab strip belongs to the ItemsControl: modifying its Children throws.
 						var panel = layoutContent.TabItem.FindVisualAncestor<Panel>();
-						if (panel != null) panel.Children.Remove(layoutContent.TabItem);
+						if (panel != null && !panel.IsItemsHost) panel.Children.Remove(layoutContent.TabItem);
 						layoutContent.TabItem = null;
 					}
 				}
